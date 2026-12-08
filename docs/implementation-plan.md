@@ -134,9 +134,9 @@ flowchart LR
 > guard, booking-level cancellation with attribution, freshness-driven reconfirmation with
 > one-click reconfirm, external-commitment disclaimer); verification badges ("Registered &
 > active" live via `scripts/import-ariregister.mjs`; "Trade notification valid" imported via
-> `scripts/import-mtr.mjs` but display-gated behind `MTR_BADGES_ENABLED` — licence
-> confirmed with TTJA (attested 2026-12-08, SUBC-012), display deferred by operator
-> decision); learning loop (outcome-driven reliability/response factors,
+> `scripts/import-mtr.mjs`; display enabled by operator decision 2026-12-08 via
+> `MTR_BADGES_ENABLED="true"` in staging/production config — licence terms recorded in
+> the decision log (SUBC-012 attestation; SUBC-072 written basis open with re-request)); learning loop (outcome-driven reliability/response factors,
 > runtime-tunable audited weights, post-hoc "why this provider ranked here"); adoption
 > prompt for email-only providers; GDPR pass (suppression management, company erasure with
 > audit redaction, retention purge, payload minimisation). Deployed to staging `4b00b7f3`
@@ -184,7 +184,7 @@ production `a8e3a2ec`). Demand-gated tracks are **off by config**
 (`MONETIZATION_PILOT_ENABLED`, `PLANNER_AI_ENABLED`) and switch on when the
 mini-gates below are met — no redeploy. Calendar fetch is live
 (`CALENDAR_FETCH_ENABLED=true`); feeds only exist once staff register them.
-Owner follow-ups (updated 2026-11-03): the provider-portal route (`pathname.startsWith("/u/")`) is already outside the Access guard — the worker dispatches it to the provider portal ahead of the Access-guarded branches, the same treatment as the /e/ and /t/ public token routes. `MTR_BADGES_ENABLED`: licence confirmed with TTJA (attested 2026-12-08, SUBC-012); display deferred by operator decision — the flag stays off, revisit at the Gate 2 review or earlier on operator instruction.
+Owner follow-ups (updated 2026-11-03): the provider-portal route (`pathname.startsWith("/u/")`) is already outside the Access guard — the worker dispatches it to the provider portal ahead of the Access-guarded branches, the same treatment as the /e/ and /t/ public token routes. `MTR_BADGES_ENABLED` was enabled by operator decision on 2026-12-08 (true in staging/production wrangler vars — see decision log SUBC-072); the written TTJA reply re-request remains open with the founder.
 
 **Goal:** grow only what Gate 3 proved. Each item below gets its own mini-gate: hypothesis → success metric → decision date. Order follows expected demand, not developer enthusiasm.
 

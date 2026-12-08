@@ -102,7 +102,7 @@ SUBC-016). Counts verified 2026-11-12 from local vitest output.
 | `MONETIZATION_PILOT_ENABLED` | booking POSTs require an active pilot agreement |
 | `PLANNER_AI_ENABLED` | AI plan generation (off until real project data exists) |
 | `CALENDAR_FETCH_ENABLED` | hourly ICS fetch (on; feeds exist once staff register them) |
-| `MTR_BADGES_ENABLED` | MTR/Tarvik badge display (licence confirmed — attested 2026-12-08, decision-log SUBC-012; display deferred by operator decision, import is always safe) |
+| `MTR_BADGES_ENABLED` | MTR/Tarvik badge display (true in staging/production by operator decision 2026-12-08 — live on deploy; default env stays off; licence terms recorded, see decision log) |
 
 ## Schema changes
 
@@ -165,10 +165,10 @@ Always dry-run / emit to scratch first and sanity-check counts before applying w
 `wrangler d1 execute … --file`. A drifted export (zero upserts) prints a GUARD
 diagnostic and exits 1 — it can never flip every MTR trade-notification row to
 `invalid` in one pass; `--force-expire` is an explicit operator override. Keep
-downloads and emitted SQL in a `*.local/` directory (gitignored). Badge display stays
-behind `MTR_BADGES_ENABLED` — the TTJA licence gate is cleared on founder attestation
-(2026-12-08, decision-log SUBC-012); display is deferred by operator decision until the
-operator flips the flag (revisit: Gate 2 review or earlier operator instruction).
+downloads and emitted SQL in a `*.local/` directory (gitignored). Badge display is
+enabled in staging and production (`MTR_BADGES_ENABLED="true"`, operator decision
+2026-12-08 — see the decision log); the top-level/default env stays off and the flag
+mechanism remains, so rollback is removing the flag and redeploying.
 
 ## Secrets (never committed)
 

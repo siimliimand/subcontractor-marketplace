@@ -66,12 +66,14 @@
   are unchanged; validate the closure from the dry-run projections before
   applying.
 
-- **MTR/Tarvik badge display stays behind `MTR_BADGES_ENABLED` (default off):
-  the TTJA licence gate is CLEARED on founder attestation (2026-12-08 — CC BY-SA
-  3.0 confirmed; original written reply lost, recorded in docs/decision-log.md),
-  and display is deferred by operator decision (NOT a TTJA refusal)** —
-  importing is safe; displaying stays off until the operator flips the flag
-  (revisit: Gate 2 review or earlier operator instruction).
+- **MTR/Tarvik badge display is enabled by operator decision (2026-12-08):
+  `MTR_BADGES_ENABLED="true"` in wrangler.jsonc staging/production vars; live on
+  deploy** — licence terms recorded per the decision log (SUBC-012 founder
+  attestation; SUBC-072 files the written TTJA basis as an explicit open clause with
+  a prepared re-request and the in-repo ≥10-badge spot-check at
+  docs/phase0/mtr-badge-spot-check.md). The top-level vars block stays flag-free
+  (default env off — the shipped gate tests read it); rollback is removing the flag
+  and redeploying. Importing remains safe.
 
 ## Phase 4 expansion notes (2026-10-20)
 

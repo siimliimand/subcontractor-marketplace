@@ -1,7 +1,7 @@
 # Provider Verification Specification
 
 ## Purpose
-Register-backed trust badges for providers: an existence badge from the Äriregister open data and a trade-notification badge from the MTR/Tarvik open-data XML — imported offline into D1, displayed where PMs compare providers, with licence attribution and an operator-deferred display gate on the trade badge (licence confirmed with TTJA on founder attestation 2026-12-08; display stays off until the operator enables it).
+Register-backed trust badges for providers: an existence badge from the Äriregister open data and a trade-notification badge from the MTR/Tarvik open-data XML — imported offline into D1, displayed where PMs compare providers, with licence attribution and a configuration flag guarding the trade badge (display enabled by operator decision 2026-12-08; the flag mechanism and its default-off tests remain).
 
 ## Requirements
 
@@ -27,9 +27,11 @@ show the badge.
 The system SHALL display a "Trade notification valid" badge per trade when the most
 recent MTR/Tarvik import shows a valid activity notice for that provider's EMTAK
 activity in the corresponding trade. Display of this badge SHALL be gated behind a
-configuration flag — the TTJA licence confirmation (CC BY-SA 3.0 share-alike) is
-recorded on founder attestation (2026-12-08), and display remains operator-deferred
-until the flag is enabled; the import pipeline is built regardless.
+configuration flag; the import pipeline is built regardless. (Status 2026-12-08:
+licence terms are recorded per the decision log — SUBC-012 founder attestation,
+SUBC-072 files the written basis as an explicit open clause with a prepared
+re-request — and display was enabled by operator decision via the flag set to
+"true" in the staging and production environments.)
 
 #### Scenario: Valid electrical notification
 - **WHEN** the import shows a valid elektritööd notification for the provider and the
@@ -37,7 +39,7 @@ until the flag is enabled; the import pipeline is built regardless.
 - **THEN** the provider's electrical services show "Trade notification valid" with the
   check date
 
-#### Scenario: Flag disabled (operator-deferred display gate)
+#### Scenario: Flag disabled (rollback or default env)
 - **WHEN** the MTR badge flag is disabled
 - **THEN** no trade-notification badge renders anywhere, but staff can see the
   imported check results in the verification panel
@@ -60,7 +62,10 @@ an import SHALL be idempotent per registry identifier.
 ### Requirement: Attribution and licence notices
 Verification data derived from Äriregister (CC BY 4.0) and MTR/Tarvik (CC BY-SA 3.0)
 SHALL carry source attribution in the system, and the trade badge SHALL remain
-suppressed until licence terms are confirmed and recorded.
+suppressed whenever the flag is off. (Status 2026-12-08: licence terms recorded in
+the decision log — SUBC-012 attestation, SUBC-072 open written-basis clause with
+prepared re-request — and display enabled by operator decision 2026-12-08 via the
+flag in staging and production.)
 
 #### Scenario: Attribution stored
 - **WHEN** an import completes

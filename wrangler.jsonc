@@ -69,7 +69,11 @@
         "CALENDAR_PURGE_DAYS": "14",
         "MAX_FEEDS_PER_COMPANY": "3",
         "MONETIZATION_PILOT_ENABLED": "false",
-        "PLANNER_AI_ENABLED": "false"
+        "PLANNER_AI_ENABLED": "false",
+        // SUBC-072: MTR/Tarvik licence badge display enabled by operator decision
+        // 2026-12-08 (docs/decision-log.md). The top-level vars block above stays
+        // flag-free — the shipped gate tests read the default env with the flag off.
+        "MTR_BADGES_ENABLED": "true"
       },
       "send_email": [{ "name": "SEND_EMAIL" }],
       "ai": { "binding": "AI" },
@@ -96,7 +100,10 @@
         "CALENDAR_PURGE_DAYS": "14",
         "MAX_FEEDS_PER_COMPANY": "3",
         "MONETIZATION_PILOT_ENABLED": "false",
-        "PLANNER_AI_ENABLED": "false"
+        "PLANNER_AI_ENABLED": "false",
+        // SUBC-072: MTR/Tarvik licence badge display enabled by operator decision
+        // 2026-12-08 (docs/decision-log.md).
+        "MTR_BADGES_ENABLED": "true"
       },
       "send_email": [{ "name": "SEND_EMAIL" }],
       "ai": { "binding": "AI" },
