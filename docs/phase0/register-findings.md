@@ -11,7 +11,7 @@
 | Register | What we get | Access | Cost | Reuse terms | Verdict |
 |---|---|---|---|---|---|
 | Äriregister (RIK) | Legal existence, status, EMTAK codes, board, shareholders, annual reports | Daily open-data files + free real-time API (contract needed) | **Free** | **CC BY 4.0** | ✅ Use now — pre-seeding + existence badge |
-| MTR / Tarvik (TTJA) | Trade notifications (elektritööd, gaasitööd, ehitus…), licences, precepts, bans | Public no-login search + daily open-data XML | **Free** | **CC BY-SA 3.0** (from metadata only — confirm with TTJA) | ✅ Use for trade-skill badge; share-alike caveat |
+| MTR / Tarvik (TTJA) | Trade notifications (elektritööd, gaasitööd, ehitus…), licences, precepts, bans | Public no-login search + daily open-data XML | **Free** | **CC BY-SA 3.0** (confirmed with TTJA — attested 2026-12-08, decision-log SUBC-012) | ✅ Use for trade-skill badge; share-alike caveat; display deferred by operator decision |
 | EMTA tax arrears | Per-company overdue tax debt (>€100), unfiled declarations | Public per-company web inquiry only, **no bulk API** | Free | **No reuse terms published — legal gap** | ⚠️ Manual checks only at pilot scale; legal review before productising |
 | Smart-ID (SK ID Solutions) | Strong auth for providers | Commercial REST API | From €60/mo (€0.109/tx) | Commercial agreement | ⏸ Deferred past Gate 3 (not needed; email tokens suffice for pilot) |
 
@@ -32,9 +32,9 @@
 - **Relevant content:** economic-activity notices for **Elektritööd, Gaasitööd, Surveseadmetööd, Masinatööd** (Seadme ohutuse seadus) and construction activity notices — Ehitamine, Projekteerimine, Omanikujärelevalve, etc. (Ehitusseadustik). Note: these are *undertaker-level* trade notifications, not per-building *ehitusteated* (those live in EIS — separate check if ever needed).
 - **Public search without login:** yes (undertaker search, notice search, precepts, bans, EMTAK).
 - **Open data:** daily XML dump — https://mtr.ttja.ee/opendata/avaandmed_ettevotjad.xml (schema: https://mtr.ttja.ee/opendata/schema… see andmed.eesti.ee dataset `7a8b778f-23af-4f8f-a5fd-5b2cdd623f79`). No REST API found.
-- **License: CC BY-SA 3.0** per open-data metadata — commercial reuse OK, **but share-alike** (derived datasets must carry the same licence) and attribution. ⚠️ *UNVERIFIED beyond metadata — confirm with TTJA (info@ttja.ee) before building the badge.*
+- **License: CC BY-SA 3.0** per open-data metadata — commercial reuse OK, **but share-alike** (derived datasets must carry the same licence) and attribution. ✅ *CONFIRMED with TTJA (attested 2026-12-08 — original written reply lost, recorded as the founder's attestation of its substance, never a verbatim quote): CC BY-SA 3.0 applies to `avaandmed_ettevotjad.xml`; TTJA sets no required or recommended attribution format (the existing attribution string stands); the Tarvik migration completes 2028; no restrictions on storing derived validity statuses. Filed in `docs/decision-log.md` — "TTJA licence confirmation (attested) and MTR badge-display deferral — 2026-12-08 (SUBC-012)".*
 
-**Actions:** badge "Trade notification valid" for electrical/gas/construction trades from MTR/Tarvik data. Email TTJA to confirm licence + ask about Tarvik migration timeline for our six trades. Open-data XML also feeds pre-seeding (who has valid notifications, by county via address).
+**Actions:** badge "Trade notification valid" for electrical/gas/construction trades from MTR/Tarvik data. TTJA licence + Tarvik migration timeline: confirmed (attested 2026-12-08, see licence bullet above). Open-data XML also feeds pre-seeding (who has valid notifications, by county via address).
 
 ## 3. EMTA tax arrears — manual only for now
 
@@ -51,7 +51,7 @@
 
 ## Follow-ups (owner: founder, before badge work in Phase 3)
 
-1. Email TTJA: confirm CC BY-SA 3.0 licence + Tarvik migration timeline for elektritööd/ehitus notifications
+1. ✅ RESOLVED 2026-12-08 — TTJA licence confirmed on founder attestation (original written reply lost; substance filed in `docs/decision-log.md`, SUBC-012): CC BY-SA 3.0 applies, no attribution format required, Tarvik migration completes 2028. Display stays DEFERRED by operator decision (flag off; revisit at the Gate 2 review) — a deferral, not a TTJA refusal.
 2. Sign free RIK API contract (before Phase 2 pre-seeding)
 3. Add EMTA tax-debt reuse question to the lawyer review (Decision 5)
 4. Confirm EIS/ehitusteated scope only if customers ever ask for per-building notice data

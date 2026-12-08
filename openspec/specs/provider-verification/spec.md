@@ -1,7 +1,7 @@
 # Provider Verification Specification
 
 ## Purpose
-Register-backed trust badges for providers: an existence badge from the Äriregister open data and a trade-notification badge from the MTR/Tarvik open-data XML — imported offline into D1, displayed where PMs compare providers, with licence attribution and a pending-confirmation guard on the trade badge.
+Register-backed trust badges for providers: an existence badge from the Äriregister open data and a trade-notification badge from the MTR/Tarvik open-data XML — imported offline into D1, displayed where PMs compare providers, with licence attribution and an operator-deferred display gate on the trade badge (licence confirmed with TTJA on founder attestation 2026-12-08; display stays off until the operator enables it).
 
 ## Requirements
 
@@ -27,8 +27,9 @@ show the badge.
 The system SHALL display a "Trade notification valid" badge per trade when the most
 recent MTR/Tarvik import shows a valid activity notice for that provider's EMTAK
 activity in the corresponding trade. Display of this badge SHALL be gated behind a
-configuration flag until the TTJA licence confirmation (CC BY-SA 3.0 share-alike) is
-recorded; the import pipeline is built regardless.
+configuration flag — the TTJA licence confirmation (CC BY-SA 3.0 share-alike) is
+recorded on founder attestation (2026-12-08), and display remains operator-deferred
+until the flag is enabled; the import pipeline is built regardless.
 
 #### Scenario: Valid electrical notification
 - **WHEN** the import shows a valid elektritööd notification for the provider and the
@@ -36,7 +37,7 @@ recorded; the import pipeline is built regardless.
 - **THEN** the provider's electrical services show "Trade notification valid" with the
   check date
 
-#### Scenario: Flag disabled pending licence confirmation
+#### Scenario: Flag disabled (operator-deferred display gate)
 - **WHEN** the MTR badge flag is disabled
 - **THEN** no trade-notification badge renders anywhere, but staff can see the
   imported check results in the verification panel
