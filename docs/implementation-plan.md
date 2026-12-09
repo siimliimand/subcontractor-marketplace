@@ -184,6 +184,14 @@ production `a8e3a2ec`). Demand-gated tracks are **off by config**
 mini-gates below are met — no redeploy. Calendar fetch is live
 (`CALENDAR_FETCH_ENABLED=true`); feeds only exist once staff register them.
 Owner follow-ups (updated 2026-11-03): the provider-portal route (`pathname.startsWith("/u/")`) is already outside the Access guard — the worker dispatches it to the provider portal ahead of the Access-guarded branches, the same treatment as the /e/ and /t/ public token routes. `MTR_BADGES_ENABLED` remains pending TTJA confirmation.
+Follow-up implemented in-repo and landed by SUBC-073 (2026-12-09; change
+`provider-portal-ui`, drafted 2026-10-22): `/u/` serves server-rendered pages
+(token-link sign-in, company home, owner users page) — the Access bypass apps
+make them public; no config change needed. Landing executes no deploy
+(operator-owned): the phase-4 JSON portal has recorded deploy hashes (staging
+`d61fdc77` / production `a8e3a2ec`) but no deployment of these HTML pages could
+be verified — sandbox probes of every documented/derivable host found no live
+route for this worker (docs/decision-log.md SUBC-073).
 
 **Goal:** grow only what Gate 3 proved. Each item below gets its own mini-gate: hypothesis → success metric → decision date. Order follows expected demand, not developer enthusiasm.
 

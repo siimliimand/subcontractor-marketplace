@@ -1,16 +1,8 @@
 import { Hono, type Context } from "hono";
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import {
-  availabilityDeclarations,
-  bookingReviews,
-  bookings,
-  calendarFeeds,
-  companies,
-  emailSuppressions,
-  outreachEntries,
-  providerUsers,
-} from "./db/schema";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { companies, emailSuppressions, providerUsers } from "./db/schema";
 import {
   consumeProviderToken,
   issueProviderToken,
@@ -19,9 +11,14 @@ import {
   verifySession,
   SESSION_TTL_SECONDS,
 } from "./providerAuth";
-import { maskFeedUrl } from "./calendar/ics";
-import { isFeedStale } from "./cron/calendar";
 import { auditEventStatement } from "./events";
+import {
+  companyView,
+  entryPageHtml,
+  homePageHtml,
+  notAvailablePortal,
+  usersPageHtml,
+} from "./portalPages";
 
 /**
  * Phase 4 provider portal (public, no Access guard): email-token accept/
@@ -83,9 +80,8 @@ async function requireProviderUser(
   return { user };
 }
 
-/** Queue the invite/login email when a mailer is wired (same channel as
- * outreach); the raw token is additionally returned for pilot-stage manual
- * sends and local testing. */
+/** Queue mail through the same channel as outreach; failure never fails the
+ * API call (the token stays valid for pilot-stage manual sends). */
 async function sendProviderMail(
   env: PortalEnv,
   to: string,
@@ -102,6 +98,35 @@ async function sendProviderMail(
     });
   } catch {
     // Mail failure must not fail the API call; the token stays valid.
+  }
+}
+
+/** Issue + email a single-use login link for a known, active user. Does
+ * nothing for unknown or inactive addresses — the caller must respond
+ * identically either way. */
+async function sendLoginLink(
+  db: DrizzleD1Database,
+  env: PortalEnv,
+  email: string,
+  origin: string,
+): Promise<void> {
+  const user = (
+    await db.select().from(providerUsers).where(eq(providerUsers.email, email)).limit(1)
+  )[0];
+  if (user && user.status === "active") {
+    const { raw } = await issueProviderToken(db, {
+      userId: user.id,
+      purpose: "provider_login",
+      secret: sessionSecret(env),
+    });
+    await sendProviderMail(
+      env,
+      user.email,
+      "Your Subcrew login link",
+      `Use this single-use link to sign in (valid 3 days):\n${origin}/u/?token=${raw}\n\n` +
+        `Or paste this code at the portal sign-in page:\n${raw}\n\n` +
+        `If you did not request this, ignore this message.`,
+    );
   }
 }
 
@@ -170,27 +195,102 @@ providerPortal.post("/u/auth/request-login", async (c) => {
     ? ((body as Record<string, unknown>).email as string).trim().toLowerCase()
     : "";
   if (email) {
-    const user = (
-      await db.select().from(providerUsers).where(eq(providerUsers.email, email)).limit(1)
-    )[0];
-    if (user && user.status === "active") {
-      const { raw } = await issueProviderToken(db, {
-        userId: user.id,
-        purpose: "provider_login",
-        secret: sessionSecret(c.env),
-      });
-      await sendProviderMail(
-        c.env,
-        user.email,
-        "Your Subcrew login link",
-        `Use this single-use link to sign in (valid 3 days):\n${raw}\n\nIf you did not request this, ignore this message.`,
-      );
-      return c.json({ ok: true });
-    }
+    await sendLoginLink(db, c.env, email, new URL(c.req.url).origin);
   }
   // Uniform response — does not reveal whether the address is registered.
   return c.json({ ok: true });
 });
+
+// --- Portal web pages (see portalPages.ts for rendering) ---
+
+/**
+ * Entry: `/u/` with an active session → home; with `?token=` → server-side
+ * consume of the invite or login token (single-use, both purposes — the
+ * recipient cannot tell them apart and should not have to) → session cookie
+ * → 303 to home; anything else → the entry page with no company data.
+ */
+providerPortal.get("/u/", async (c) => {
+  const db = drizzle(c.env.DB);
+  const secret = sessionSecret(c.env);
+
+  const ctx = await requireProviderUser(c);
+  if (ctx) return portalRedirect("/u/home");
+
+  const token = c.req.query("token")?.trim() ?? "";
+  if (token) {
+    const consumed = await consumeProviderToken(db, token, secret);
+    const user = consumed
+      ? (await db.select().from(providerUsers).where(eq(providerUsers.id, consumed.userId)).limit(1))[0]
+      : undefined;
+    // Invite purpose mirrors POST /u/auth/accept; login purpose mirrors
+    // POST /u/auth/login. Same generic rejection everywhere: an expired,
+    // reused, or invalid token all render the same neutral page.
+    if (consumed && user) {
+      const now = new Date().toISOString();
+      if (
+        (consumed.purpose === "provider_invite" && user.status !== "disabled") ||
+        (consumed.purpose === "provider_login" && user.status === "active")
+      ) {
+        if (consumed.purpose === "provider_invite") {
+          await db
+            .update(providerUsers)
+            .set({ status: "active", lastLoginAt: now, updatedAt: now })
+            .where(eq(providerUsers.id, user.id));
+        } else {
+          await db.update(providerUsers).set({ lastLoginAt: now }).where(eq(providerUsers.id, user.id));
+        }
+        const session = await signSession(
+          { userId: user.id, companyId: user.companyId, role: user.role as "owner" | "coordinator" },
+          secret,
+        );
+        return portalRedirect("/u/home", sessionCookie(session));
+      }
+    }
+    return notAvailablePortal();
+  }
+
+  return entryPageHtml();
+});
+
+/** No-JS fallback for the request-login form on the entry page — reuses the
+ * exact same login-link core as the JSON route, with a uniform response. */
+providerPortal.post("/u/", async (c) => {
+  const db = drizzle(c.env.DB);
+  const form = await c.req.parseBody().catch(() => null);
+  const email = typeof form?.email === "string" ? form.email.trim().toLowerCase() : "";
+  if (email) {
+    await sendLoginLink(db, c.env, email, new URL(c.req.url).origin);
+  }
+  // Uniform confirmation — does not reveal whether the address is registered.
+  return entryPageHtml(
+    "If the address is registered, a sign-in link is on its way. It is valid for 3 days and can be used once.",
+  );
+});
+
+providerPortal.get("/u", () => portalRedirect("/u/"));
+
+providerPortal.get("/u/home", async (c) => {
+  const ctx = await requireProviderUser(c);
+  if (!ctx) return portalRedirect("/u/");
+  const db = drizzle(c.env.DB);
+  const staleDays = Number(c.env.CALENDAR_STALE_DAYS ?? "3") || 3;
+  const view = await companyView(db, ctx.user.companyId, { staleDays });
+  if (!view) return portalRedirect("/u/");
+  return homePageHtml(view);
+});
+
+/** Any request without an active session — none, expired, or a disabled
+ * user — lands here, indistinguishably from never having signed in. */
+function portalRedirect(location: string, cookie?: string): Response {
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: location,
+      "Cache-Control": "no-store",
+      ...(cookie ? { "Set-Cookie": cookie } : {}),
+    },
+  });
+}
 
 providerPortal.post("/u/auth/logout", async (c) => {
   c.header("Set-Cookie", clearedCookie());
@@ -220,71 +320,35 @@ providerPortal.get("/u/company", async (c) => {
   const ctx = await requireProviderUser(c);
   if (!ctx) return c.json({ error: "unauthorized" }, 401);
   const db = drizzle(c.env.DB);
-  const companyId = ctx.user.companyId;
 
-  const [company] = await db.select().from(companies).where(eq(companies.id, companyId)).limit(1);
-  if (!company) return c.json({ error: "not_found" }, 404);
-
-  const [companyBookings, declarations, feeds, reviews, contacted] = await Promise.all([
-    db.select().from(bookings).where(eq(bookings.companyId, companyId)).orderBy(desc(bookings.createdAt)).limit(50),
-    db.select().from(availabilityDeclarations).where(eq(availabilityDeclarations.companyId, companyId)),
-    db.select().from(calendarFeeds).where(eq(calendarFeeds.companyId, companyId)),
-    db.select().from(bookingReviews).where(eq(bookingReviews.companyId, companyId)),
-    db.select().from(outreachEntries).where(eq(outreachEntries.companyId, companyId)),
-  ]);
-  const contactedRequests = new Set(contacted.map((e) => e.requestId));
-
-  const now = new Date();
   const staleDays = Number(c.env.CALENDAR_STALE_DAYS ?? "3") || 3;
-
-  return c.json({
-    company: {
-      id: company.id,
-      legalName: company.legalName,
-      status: company.status,
-    },
-    contactedRequests: contactedRequests.size,
-    bookings: companyBookings.map((b) => ({
-      id: b.id,
-      trade: b.trade,
-      startDate: b.startDate,
-      endDate: b.endDate,
-      workersCount: b.workersCount,
-      outcome: b.outcome,
-    })),
-    availability: {
-      declarations: declarations.length,
-      latestConfirmation: declarations.map((d) => d.lastConfirmedAt).sort().at(-1) ?? null,
-    },
-    calendar: {
-      feeds: feeds.map((f) => ({
-        id: f.id,
-        urlMasked: maskFeedUrl(f.url),
-        state: f.state,
-        stale: isFeedStale(f, now, staleDays),
-        lastSuccessAt: f.lastSuccessAt,
-      })),
-    },
-    reviews: reviews
-      .filter((r) => !r.disputedAt)
-      .map((r) => ({ rating: r.rating, comment: r.comment, createdAt: r.createdAt })),
-  });
+  const view = await companyView(db, ctx.user.companyId, { staleDays });
+  if (!view) return c.json({ error: "not_found" }, 404);
+  return c.json(view);
 });
 
 // --- Owner-only user management ---
 
+/** Owner-only user list. Browser navigation gets the users page (HTML);
+ * everything else — the page's own refresh calls included — gets the JSON
+ * API, unchanged. A non-owner's page view renders the generic "not
+ * available" page so it is indistinguishable from a bad link. */
 providerPortal.get("/u/users", async (c) => {
+  const wantsHtml = (c.req.header("Accept") ?? "").includes("text/html");
   const ctx = await requireProviderUser(c);
-  if (!ctx) return c.json({ error: "unauthorized" }, 401);
-  if (ctx.user.role !== "owner") return c.json({ error: "owner_only" }, 403);
+  if (!ctx) return wantsHtml ? portalRedirect("/u/") : c.json({ error: "unauthorized" }, 401);
   const db = drizzle(c.env.DB);
   const rows = await db
     .select()
     .from(providerUsers)
     .where(eq(providerUsers.companyId, ctx.user.companyId));
-  return c.json({
-    users: rows.map((u) => ({ id: u.id, email: u.email, role: u.role, status: u.status })),
-  });
+  const mapped = rows.map((u) => ({ id: u.id, email: u.email, role: u.role, status: u.status }));
+
+  if (ctx.user.role !== "owner") {
+    return wantsHtml ? notAvailablePortal() : c.json({ error: "owner_only" }, 403);
+  }
+  if (wantsHtml) return usersPageHtml(mapped, ctx.user.id);
+  return c.json({ users: mapped });
 });
 
 providerPortal.post("/u/users", async (c) => {
@@ -328,11 +392,13 @@ providerPortal.post("/u/users", async (c) => {
     purpose: "provider_invite",
     secret: sessionSecret(c.env),
   });
+  const origin = new URL(c.req.url).origin;
   await sendProviderMail(
     c.env,
     email,
     "You've been invited to your company's Subcrew profile",
-    `Accept your invitation with this single-use link (valid 3 days):\n${raw}\n`,
+    `Accept your invitation with this single-use link (valid 3 days):\n${origin}/u/?token=${raw}\n\n` +
+      `Or paste this code at the portal sign-in page:\n${raw}\n`,
   );
 
   // Owner invitations are audit-logged with the provider user as actor.

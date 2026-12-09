@@ -96,8 +96,13 @@
   behaviour change. Agreements are hand-billed records — no payment processor.
 - **Provider accounts**: `/u/*` portal routes are PUBLIC (token accept/login +
   session cookie) and need an **Access bypass for `/u/*`** in the
-  sim-home Access application (same as `/e/`, `/t/`) — owner action.
-  `PROVIDER_SESSION_SECRET` secret is set on staging + production.
+  sim-home Access application (same as `/e/`, `/t/`) — owner action
+  (done: `provider-portal` bypass apps on prod + staging).
+  `PROVIDER_SESSION_SECRET` secret is set on staging + production. Since
+  change `provider-portal-ui`, `/u/` also serves HTML pages (entry +
+  token-link sign-in, `/u/home` company view, `/u/users` owner page) —
+  renderers in `src/worker/portalPages.ts`, handlers in `providerPortal.ts`;
+  the JSON routes are content-negotiated (`Accept: text/html` → page).
 - **Planner AI** stays behind `PLANNER_AI_ENABLED=false` until real project
   data exists (plan §Phase 4.5); generation requires approved requests and
   completed-booking grounding, else it refuses with `insufficient_grounding`.
