@@ -339,6 +339,18 @@ above; see also the decision-log entries “CI gate decision — 3 November
   On the fusion host, run npm installs with `NODE_ENV=development` (the agent
   shell exports `NODE_ENV=production`, which makes npm silently omit
   devDependencies).
+- **Test-suite network hermeticity (SUBC-075, 2026-12-09).** The worker suite
+  (`npm test`) is network-hermetic by construction: the global setup
+  (`test/apply-migrations.ts`) permanently runs `fetchMock.disableNetConnect()`
+  and wraps the worker-side fetch with an origin allowlist guard
+  (`test/helpers/net.ts`), so an outbound fetch to an unregistered origin
+  fails deterministically inside the calling test instead of silently reaching
+  the real internet — a disturbed live socket there used to surface as a
+  teardown unhandled error that failed an otherwise fully green run (the
+  SUBC-073-landing CI red, run 48263923937). A test that needs a new outbound
+  host must BOTH register a `fetchMock` intercept for it AND allow the origin
+  via `allowTestOrigin(...)` from `test/helpers/net.ts`; regression coverage
+  lives in `test/network-hermeticity.test.ts`.
 - **CI fires on every push (any branch) and every PR.** `workflow_dispatch`
   remains the manual backfill (`gh workflow run ci.yml --ref main`). Runs are
   per-ref concurrent (a newer push to the same ref cancels the stale run);

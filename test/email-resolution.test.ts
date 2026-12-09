@@ -312,6 +312,12 @@ describe("runScheduledJobs cadence (*/5 cron)", () => {
     expect(result.widened[0]!.requestId).toBe(requestId);
     // Sweep fired too: the stale email entry resolved.
     expect(result.resolved).toEqual([entry.id]);
+    // SUBC-075: pin the calendar outcome of this hourly tick — no feeds are
+    // registered in this test, so nothing may be fetched. Without this pin a
+    // future due feed would fetch its (un-allowlisted) origin here; under the
+    // hermeticity guard that now fails deterministically instead of going
+    // live, but the pin makes the no-fetch expectation explicit.
+    expect(result.calendar).toEqual({ fetched: 0, ok: 0, failed: 0, outcomes: [] });
     expect(
       (await db().select().from(outreachEntries).where(eq(outreachEntries.id, entry.id)))[0]!
         .emailStatus,
