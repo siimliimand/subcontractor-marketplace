@@ -89,3 +89,78 @@ Register side shows the raw `staatus` value(s) of the notice(s) mapping to each 
 - The ≥10 bar was applied exactly as specified: 24 badge rows ≥ 10, never lowered or re-labelled. Cohort A's zero state is recorded, not averaged away.
 
 **Summary line: 24 badge rows cross-checked against the 2026-12-08 register export — zero unexplained mismatches.**
+
+---
+
+## SUBC-076 re-check — 2026-12-10
+
+**Date:** 2026-12-10 (task SUBC-076, feature MTR badge enablement — TTJA confirmation). Fresh independent re-run of the two-leg cross-check on the same operator-placed export, with the comparison date re-pinned to 2026-12-10 (the 2026-12-08 record above pinned 2026-12-08). Run executed 2026-12-10T16:08Z. **Result: 24 badge rows compared — 24 ✓ / 0 ✗, zero unexplained mismatches (VERDICT: ALL-MATCH).** The adopted 2026-12-08 record is confirmed unchanged; the SUBC-076 decision-log entry cites this section as clause-2 evidence.
+
+### Export provenance (re-checked)
+
+| Property | Value |
+|---|---|
+| File | `avaandmed_ettevotjad.xml` (project root; runtime-resolved by the scratch script — no path literals) |
+| Size | 104,932,054 bytes (identical to the 2026-12-08 record) |
+| In-file export stamps | head `<!-- 2026-12-08 03:13:06 -->`, tail `<!-- 2026-12-08 03:16:20 -->` |
+| Conclusion | Same export the SUBC-072 record used — the provenance table above stays as recorded; no refresh needed |
+
+### Method (both legs re-pinned to comparison date 2026-12-10)
+
+1. **Leg 1 — production derivation (platform side):** `buildImportPlan` from `scripts/import-mtr-lib.mjs` with `today = "2026-12-10"` — the exact module the real import runs, exercised read-only (no SQL emitted, no database touched).
+2. **Leg 2 — independent raw re-parse (register side):** for each selected undertaker the raw `<ettevotja>…</ettevotja>` element(s) are located directly in the export text by `<registrikood>` match (all 12 found; none missing), re-parsed with a dedicated `fast-xml-parser` instance, and every field — registry code, undertaker name, per-notice `number`, `staatus`, `kehtiv_alates`/`kehtiv_kuni` (an `xsi:nil`/absent end is open-ended), and the `<kood>` children of `<emtak>`/`<emtak2025>` — is read **by hand** and the per-trade validity re-derived from scratch: a notice is valid when its `staatus` is `kehtiv` (empty/absent only for legacy notices without a status field) and its end date is open-ended or ≥ the comparison date; a trade is valid when **any** notice mapping to it is valid. The only shared artifact with leg 1 is the `EMTAK_TO_TRADES` domain constant — the prefix normalisation and validity rule are re-implemented in the scratch script, never imported. The verdict column is computed as strict per-(code, trade) status equality between the two legs — never an echo of either.
+3. **Selection:** same rule as the 2026-12-08 record — the first 12 distinct registration identifiers in ascending order whose derived badge rows carry `status: "valid"`, plus any invalid rows encountered among them. On the identical export the rule deterministically selected the same 12 identifiers: `0146519-2`, `10001348`, `10001383`, `10003235`, `10003471`, `10003850`, `10003873`, `10004499`, `10004826`, `10004973`, `10004980`, `10006073`.
+
+### Totals (fresh run vs the 2026-12-08 record — every figure agrees)
+
+| Metric | 2026-12-10 re-check | 2026-12-08 record |
+|---|---|---|
+| Undertakers read from the export | 56,893 | 56,893 |
+| Undertakers with notices mapping to the six cockpit trades | 5,117 | 5,117 |
+| Derived badge rows total | 8,117 (8,115 valid / 2 invalid) | 8,117 (8,115 valid / 2 invalid) |
+| Distinct valid identifiers available | 5,116 | 5,116 |
+| Selected for the table | first 12 distinct valid identifiers, ascending (identical set) | same rule, same set |
+| Badge rows cross-checked | 24 | 24 |
+| ✓ matches | 24 | 24 |
+| ✗ mismatches (unexplained) | **0** | 0 |
+| Invalid rows encountered among selected codes | 0 (the plan's only 2 invalid rows belong to registry code `11482835`, outside the selected window — consistent with the derivation and with the 2026-12-08 record) | 0 |
+
+### Per-badge re-check table (cohort B, 24 rows, comparison date 2026-12-10)
+
+Register side shows the raw `staatus` value(s) of the notice(s) mapping to each trade, the official notice number(s) with the EMTAK codes driving that trade's mapping, and the validity window read from the raw element. "Leg 1" is the platform derivation; "Leg 2" is the independent raw re-parse; the ✓/✗ verdict is strict status equality between the legs.
+
+| # | Registry code | Undertaker | Trade | Leg 1 (plan) | Leg 2 (raw re-parse) | Register staatus | Notice(s) | Validity window | ✓/✗ |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | `0146519-2` | Caverion Suomi Oy | electrical | valid | valid | kehtiv | TEL005166 (mapped EMTAK: 43211; 4 codes on notice) | 2026-07-17 → open-ended (xsi:nil) | ✓ |
+| 2 | `10001348` | "A & D Tehnoteenistuse" osaühing | electrical | valid | valid | kehtiv | FEH000016 (mapped EMTAK: 43212; 2 codes on notice) | 2004-09-22 → open-ended (xsi:nil) | ✓ |
+| 3 | `10001383` | Osaühing KEK Elekter | electrical | valid | valid | kehtiv | EL10001383-0001 (mapped EMTAK: 43211; 4 codes on notice), FEH000537 (mapped EMTAK: 43212; 2 codes on notice) | 2002-10-01 → open-ended (xsi:nil); 2022-08-25 → open-ended (xsi:nil) | ✓ |
+| 4 | `10003235` | Aktsiaselts ANTAARES | electrical | valid | valid | kehtiv | TEL004642 (mapped EMTAK: 43211; 4 codes on notice) | 2024-03-18 → open-ended (xsi:nil) | ✓ |
+| 5 | `10003471` | osaühing SAVEKATE | drywall | valid | valid | kehtiv | EMU000759 (mapped EMTAK: 43311, 43321, 43329; 63 codes on notice) | 2024-09-10 → open-ended (xsi:nil) | ✓ |
+| 6 | `10003471` | osaühing SAVEKATE | electrical | valid | valid | kehtiv | TEL004738 (mapped EMTAK: 43211; 4 codes on notice) | 2024-09-04 → open-ended (xsi:nil) | ✓ |
+| 7 | `10003471` | osaühing SAVEKATE | flooring | valid | valid | kehtiv | EMU000759 (mapped EMTAK: 43331; 63 codes on notice) | 2024-09-10 → open-ended (xsi:nil) | ✓ |
+| 8 | `10003471` | osaühing SAVEKATE | painting | valid | valid | kehtiv | EMU000759 (mapped EMTAK: 43341; 63 codes on notice) | 2024-09-10 → open-ended (xsi:nil) | ✓ |
+| 9 | `10003850` | aktsiaselts Faabula | hvac | valid | valid | kehtiv | TST000187 (mapped EMTAK: 43222; 14 codes on notice) | 2014-01-22 → open-ended (xsi:nil) | ✓ |
+| 10 | `10003850` | aktsiaselts Faabula | plumbing | valid | valid | kehtiv | TST000187 (mapped EMTAK: 43222; 14 codes on notice) | 2014-01-22 → open-ended (xsi:nil) | ✓ |
+| 11 | `10003873` | Basseinitehnika OÜ | electrical | valid | valid | kehtiv | TEL000286 (mapped EMTAK: 43211; 4 codes on notice) | 2005-09-30 → open-ended (xsi:nil) | ✓ |
+| 12 | `10004499` | Osaühing Gradiens | drywall | valid | valid | kehtiv | E 124/2004 (mapped EMTAK: 43311, 43321, 43329; 63 codes on notice) | 2014-04-08 → open-ended (xsi:nil) | ✓ |
+| 13 | `10004499` | Osaühing Gradiens | electrical | valid | valid | kehtiv | TEL002873 (mapped EMTAK: 43211; 4 codes on notice) | 2016-11-16 → open-ended (xsi:nil) | ✓ |
+| 14 | `10004499` | Osaühing Gradiens | flooring | valid | valid | kehtiv | E 124/2004 (mapped EMTAK: 43331; 63 codes on notice) | 2014-04-08 → open-ended (xsi:nil) | ✓ |
+| 15 | `10004499` | Osaühing Gradiens | hvac | valid | valid | kehtiv | TST000343 (mapped EMTAK: 43222; 14 codes on notice) | 2021-01-18 → open-ended (xsi:nil) | ✓ |
+| 16 | `10004499` | Osaühing Gradiens | painting | valid | valid | kehtiv | E 124/2004 (mapped EMTAK: 43341; 63 codes on notice) | 2014-04-08 → open-ended (xsi:nil) | ✓ |
+| 17 | `10004499` | Osaühing Gradiens | plumbing | valid | valid | kehtiv | TST000343 (mapped EMTAK: 43222; 14 codes on notice) | 2021-01-18 → open-ended (xsi:nil) | ✓ |
+| 18 | `10004826` | aktsiaselts Pristis | electrical | valid | valid | kehtiv | FEH000041 (mapped EMTAK: 43212; 2 codes on notice), TEL001248 (mapped EMTAK: 43211; 4 codes on notice) | 2004-11-12 → open-ended (xsi:nil); 2009-06-12 → open-ended (xsi:nil) | ✓ |
+| 19 | `10004826` | aktsiaselts Pristis | hvac | valid | valid | kehtiv | FKKL/323017 (mapped EMTAK: 43221; 2 codes on notice), TGT000227 (mapped EMTAK: 43221; 6 codes on notice) | 2013-02-26 → open-ended (xsi:nil); 2009-08-19 → open-ended (xsi:nil) | ✓ |
+| 20 | `10004826` | aktsiaselts Pristis | plumbing | valid | valid | kehtiv | FKKL/323017 (mapped EMTAK: 43221; 2 codes on notice), TGT000227 (mapped EMTAK: 43221; 6 codes on notice) | 2013-02-26 → open-ended (xsi:nil); 2009-08-19 → open-ended (xsi:nil) | ✓ |
+| 21 | `10004973` | aktsiaselts VÕRU VESI | electrical | valid | valid | kehtiv | EL10004973-0001 (mapped EMTAK: 43211; 4 codes on notice) | 2003-01-23 → open-ended (xsi:nil) | ✓ |
+| 22 | `10004980` | Schneider Electric Eesti AS | electrical | valid | valid | kehtiv | TEL000648 (mapped EMTAK: 43211; 4 codes on notice) | 2007-02-27 → open-ended (xsi:nil) | ✓ |
+| 23 | `10006073` | Osaühing Radnes | hvac | valid | valid | kehtiv | 345 (mapped EMTAK: 4322; 8 codes on notice) | 2011-10-14 → open-ended (xsi:nil) | ✓ |
+| 24 | `10006073` | Osaühing Radnes | plumbing | valid | valid | kehtiv | 345 (mapped EMTAK: 4322; 8 codes on notice) | 2011-10-14 → open-ended (xsi:nil) | ✓ |
+
+### Re-check notes
+
+- **Zero mismatches:** the verdict comparison produced no ✗ rows, so no derivation explanation (and no fix) was triggered. Every row's two legs were derived independently per the method above.
+- **Cohort A unchanged:** the deployed-database shortfall recorded in the 2026-12-08 cohort-A section stands — this re-check is import-vs-register evidence only; no fresh D1 export was supplied with SUBC-076 and no re-import was run (re-imports stay operator-owned via the SUBC-029 `reimport-runbook`).
+- **Scratch scripts stay uncommitted:** the cross-check lives in gitignored `mtr-scratch.local/` (`crosscheck.mjs`, raw output); nothing outside the adopted-and-appended sections of this file is committed.
+- The ≥10 bar was met by the same cohort-B evidence (24 rows ≥ 10), never lowered, re-labelled, or averaged with cohort A's zero.
+
+**Re-check summary line: 24 badge rows re-checked against the same 2026-12-08 register export with the comparison date re-pinned to 2026-12-10 — zero unexplained mismatches (24 ✓ / 0 ✗).**

@@ -9,6 +9,7 @@ import migration5 from "../migrations/0005_phase2_brief_proposals.sql?raw";
 import migration6 from "../migrations/0006_phase3_pilot.sql?raw";
 import migration7 from "../migrations/0007_phase4_expansion.sql?raw";
 import { makeAccessKey, TEAM_DOMAIN } from "./helpers/access";
+import { allowTestOrigin, installFetchGuard } from "./helpers/net";
 
 function toStatements(sql: string): string[] {
   // drizzle-kit emits "--> statement-breakpoint" both on its own line (older
@@ -66,6 +67,16 @@ function toStatements(sql: string): string[] {
   return statements;
 }
 
+// SUBC-075 hermeticity: no code under npm test may reach the external
+// network. Wrap the worker-side global fetch (the vitest-pool-workers
+// fetch-mock wrapper) so any origin outside the explicit allowlist fails
+// deterministically inside the calling test — this also closes the
+// inactive-mock window that disableNetConnect cannot cover. The suite's two
+// legitimate outbound origins are pinned here explicitly.
+globalThis.fetch = installFetchGuard(globalThis.fetch);
+allowTestOrigin(TEAM_DOMAIN); // Access JWKS certs (src/worker/auth.ts)
+allowTestOrigin("https://ics.test"); // calendar feed host (test/calendar-sync.test.ts)
+
 beforeAll(async () => {
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS _test_migrations (tag TEXT PRIMARY KEY)",
@@ -96,6 +107,12 @@ beforeAll(async () => {
   const key = await makeAccessKey();
   globalThis.__testAccessKey = key;
   fetchMock.activate();
+  // SUBC-075 (permanent hermeticity gate, replaces the Step 1 instrument):
+  // the pool's MockAgent defaults net-connect to ENABLED, so an
+  // un-intercepted origin would silently hit the real internet. With this
+  // gate every unmatched attempt throws a deterministic MockNotMatchedError
+  // naming the origin, inside the test that caused it.
+  fetchMock.disableNetConnect();
   fetchMock.get(TEAM_DOMAIN).intercept({ path: "/cdn-cgi/access/certs" }).reply(
     200,
     JSON.stringify({ keys: [key.publicJwk] }),

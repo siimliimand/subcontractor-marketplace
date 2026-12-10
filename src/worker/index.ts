@@ -84,8 +84,9 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
     // Public token routes live outside the Access guard and must be matched
-    // before every other branch.
-    if (pathname.startsWith("/u/")) {
+    // before every other branch. `/u` exactly (no slash) is normalized by the
+    // portal's redirect rather than falling through to the staff SPA.
+    if (pathname === "/u" || pathname.startsWith("/u/")) {
       return providerPortal.fetch(request, env, ctx);
     }
     if (pathname.startsWith("/e/") || pathname.startsWith("/t/")) {

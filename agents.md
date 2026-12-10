@@ -70,10 +70,10 @@
   `MTR_BADGES_ENABLED="true"` in wrangler.jsonc staging/production vars; live on
   deploy** — licence terms recorded per the decision log (SUBC-012 founder
   attestation; SUBC-072 files the written TTJA basis as an explicit open clause with
-  a prepared re-request and the in-repo ≥10-badge spot-check at
-  docs/phase0/mtr-badge-spot-check.md). The top-level vars block stays flag-free
-  (default env off — the shipped gate tests read it); rollback is removing the flag
-  and redeploying. Importing remains safe.
+  a prepared re-request, re-verified still open by SUBC-076 on 2026-12-10, with the
+  fresh ≥10-badge spot-check re-check at docs/phase0/mtr-badge-spot-check.md). The
+  top-level vars block stays flag-free (default env off — the shipped gate tests
+  read it); rollback is removing the flag and redeploying. Importing remains safe.
 
 ## Phase 4 expansion notes (2026-10-20)
 
@@ -100,8 +100,13 @@
   behaviour change. Agreements are hand-billed records — no payment processor.
 - **Provider accounts**: `/u/*` portal routes are PUBLIC (token accept/login +
   session cookie) and need an **Access bypass for `/u/*`** in the
-  sim-home Access application (same as `/e/`, `/t/`) — owner action.
-  `PROVIDER_SESSION_SECRET` secret is set on staging + production.
+  sim-home Access application (same as `/e/`, `/t/`) — owner action
+  (done: `provider-portal` bypass apps on prod + staging).
+  `PROVIDER_SESSION_SECRET` secret is set on staging + production. Since
+  change `provider-portal-ui`, `/u/` also serves HTML pages (entry +
+  token-link sign-in, `/u/home` company view, `/u/users` owner page) —
+  renderers in `src/worker/portalPages.ts`, handlers in `providerPortal.ts`;
+  the JSON routes are content-negotiated (`Accept: text/html` → page).
 - **Planner AI** stays behind `PLANNER_AI_ENABLED=false` until real project
   data exists (plan §Phase 4.5); generation requires approved requests and
   completed-booking grounding, else it refuses with `insufficient_grounding`.
@@ -338,6 +343,18 @@ above; see also the decision-log entries “CI gate decision — 3 November
   On the fusion host, run npm installs with `NODE_ENV=development` (the agent
   shell exports `NODE_ENV=production`, which makes npm silently omit
   devDependencies).
+- **Test-suite network hermeticity (SUBC-075, 2026-12-09).** The worker suite
+  (`npm test`) is network-hermetic by construction: the global setup
+  (`test/apply-migrations.ts`) permanently runs `fetchMock.disableNetConnect()`
+  and wraps the worker-side fetch with an origin allowlist guard
+  (`test/helpers/net.ts`), so an outbound fetch to an unregistered origin
+  fails deterministically inside the calling test instead of silently reaching
+  the real internet — a disturbed live socket there used to surface as a
+  teardown unhandled error that failed an otherwise fully green run (the
+  SUBC-073-landing CI red, run 48263923937). A test that needs a new outbound
+  host must BOTH register a `fetchMock` intercept for it AND allow the origin
+  via `allowTestOrigin(...)` from `test/helpers/net.ts`; regression coverage
+  lives in `test/network-hermeticity.test.ts`.
 - **CI fires on every push (any branch) and every PR.** `workflow_dispatch`
   remains the manual backfill (`gh workflow run ci.yml --ref main`). Runs are
   per-ref concurrent (a newer push to the same ref cancels the stale run);
